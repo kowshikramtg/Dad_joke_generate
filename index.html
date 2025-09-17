@@ -1,0 +1,296 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Generates joke</title>
+    <!-- <link rel="stylesheet" href="style.css"> -->
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Courier New', Courier, monospace;
+            background-color: #f0f0f0a8;
+            color: rgb(0, 0, 0);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .main {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            height: 90vh;
+            width: 120vh;
+            background-color: rgba(180, 239, 162, 0.757);
+            padding: 20px 20px;
+            border-radius: 10px;
+            animation: fadeInUp 0.3s ease;
+        }
+
+        .contents {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: space-between;
+            width: 50vh;
+            height: 55vh;
+            padding: 20px 20px;
+            background-color: rgba(235, 250, 230, 0.757);
+            border-radius: 10px;
+        }
+
+        #loader {
+            border: 4px solid #f3f3f3;
+            border-top: 4px solid #4CAF50;
+            border-radius: 50%;
+            width: 30px;
+            height: 30px;
+            animation: spin 1s linear infinite;
+            margin-top: 10px;
+        }
+
+        @keyframes spin {
+            0% {
+                transform: rotate(0deg);
+            }
+
+            100% {
+                transform: rotate(360deg);
+            }
+        }
+
+
+        h1 {
+            font-size: 2.5rem;
+            color: rgb(0, 0, 0);
+            text-align: center;
+        }
+
+        h3 {
+            margin-top: -70px;
+            font-size: 1.2rem;
+            color: rgb(0, 0, 0);
+            text-align: center;
+            margin-bottom: 10px;
+        }
+
+        button {
+            width: 150px;
+            height: 30px;
+            font-size: 1.2rem;
+            border-color: rgb(170, 255, 141);
+        }
+
+        button:hover {
+            cursor: pointer;
+        }
+
+        button:active {
+            transform: translateY(4px);
+        }
+
+        .joke-container {
+            max-height: 300px;
+            overflow-y: auto;
+            margin-top: 20px;
+            padding: 10px;
+            border: 2px dashed #ccc;
+            border-radius: 8px;
+        }
+
+        .container-boxes {
+            display: flex;
+            flex-direction: row;
+            gap: 20px;
+            align-items: flex-start;
+        }
+
+        .saved-jokes {
+            width: 400px;
+            background-color: #fff;
+            padding: 20px;
+            border-radius: 10px;
+            border: 2px dashed #ccc;
+            max-height: 60vh;
+            overflow-y: auto;
+        }
+
+        .saved-jokes h2 {
+            font-size: 1.5rem;
+            margin-bottom: 10px;
+        }
+
+        .saved-jokes li {
+            margin-bottom: 10px;
+            background-color: #f0fff0;
+            padding: 10px;
+            border-radius: 8px;
+            position: relative;
+        }
+
+        .saved-jokes button.remove-btn {
+            position: absolute;
+            top: 5px;
+            right: 5px;
+            background: #ff6961;
+            border: 1px solid #ff0d00;
+            color: white;
+            cursor: pointer;
+            width: 40px;
+            height: 20px;
+            font-size: 0.6rem;
+
+        }
+
+        #jokes {
+            list-style-type: none;
+            padding-left: 0;
+            margin: 0;
+        }
+
+        @keyframes fadeInUp {
+            from {
+                opacity: 0;
+                transform: translateY(80px);
+            }
+
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        li {
+            animation: fadeInUp 0.3s ease;
+            margin-bottom: 10px;
+        }
+
+        .toast {
+            position: fixed;
+            bottom: 30px;
+            right: 30px;
+            background-color: #444;
+            color: #fff;
+            padding: 12px 20px;
+            border-radius: 8px;
+            opacity: 0;
+            visibility: hidden;
+            transition: all 0.4s ease;
+            z-index: 1000;
+            font-family: sans-serif;
+        }
+
+        .toast.show {
+            opacity: 1;
+            visibility: visible;
+            transform: translateY(-10px);
+        }
+    </style>
+</head>
+
+<body>
+    <div class="main">
+        <div class="container-boxes">
+            <div class="contents"><!--main-container-->
+                <h1>DAD Joke Generator</h1>
+                <h3>click to groan</h3>
+                <button>Get joke</button> <!--get-joke-->
+                <div id="loader" style="display: none;"></div>
+                <div class="joke-container"> <!--joke-box-->
+                    <ul id="jokes"></ul>
+                </div>
+            </div>
+            <div class="saved-jokes">
+                <h2>saved jokes</h2>
+                <ul id="savedList"></ul>
+            </div>
+        </div>
+    </div>
+    <div id="toast" class="toast">You've already saved this joke!</div>
+    <script src="https://cdn.jsdelivr.net/npm/axios@1.6.7/dist/axios.min.js"></script>
+    <script>
+        const jokes = document.querySelector('#jokes');
+        const savedList = document.querySelector('#savedList');
+        const button = document.querySelector('button');
+        const loader = document.querySelector('#loader');
+
+        const getDadJoke = async () => {
+            try {
+                const config = { headers: { Accept: 'application/json' } };
+                const res = await axios.get('https://icanhazdadjoke.com/', config);
+                return res.data.joke;
+            } catch (err) {
+                return "Oops! Couldn't fetch a joke.";
+            }
+        };
+
+        const addNewJoke = async () => {
+            loader.style.display = 'block';
+            const jokeText = await getDadJoke();
+            loader.style.display = 'none';
+
+            const newLI = document.createElement('li');
+            newLI.textContent = jokeText;
+
+            jokes.innerHTML = '';
+            jokes.append(newLI);
+
+            const keepBtn = document.createElement('button');
+            keepBtn.textContent = 'Keep';
+            keepBtn.style.fontSize = '0.6rem'
+            keepBtn.style.marginLeft = '10px';
+            keepBtn.style.width = '35px';
+            keepBtn.style.height = '20px';
+            keepBtn.style.backgroundColor = '#3838ca';
+            keepBtn.style.color = '#ffff';
+            keepBtn.onclick = () => saveJoke(jokeText);
+
+            newLI.appendChild(keepBtn);
+        };
+        const showToast = (message) => {
+            const toast = document.getElementById("toast");
+            toast.textContent = message;
+            toast.classList.add("show");
+
+            setTimeout(() => {
+                toast.classList.remove("show");
+            }, 2500); // hides after 2.5s
+        };
+
+        const saveJoke = (text) => {
+            // Checks if the joke is already saved
+            const existingJokes = Array.from(savedList.children).map(li => li.firstChild.textContent.trim());
+
+            if (existingJokes.includes(text.trim())) {
+                showToast("You've already saved this joke!");
+                return;
+            }
+
+            // it saves if it is not duplicated
+            const savedItem = document.createElement('li');
+            savedItem.textContent = text;
+
+            const removeBtn = document.createElement('button');
+            removeBtn.textContent = 'remove';
+            removeBtn.classList.add('remove-btn');
+            removeBtn.onclick = () => savedItem.remove();
+
+            savedItem.appendChild(removeBtn);
+            savedList.appendChild(savedItem);
+        };
+
+
+        button.addEventListener('click', addNewJoke);
+
+    </script>
+</body>
+
+</html>
